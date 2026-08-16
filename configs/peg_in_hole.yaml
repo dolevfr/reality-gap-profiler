@@ -1,0 +1,17 @@
+simulation:
+  seed: 11
+  control_dt: 0.02
+  episode_seconds: 4.2
+  render_fps: 30
+  width: 640
+  height: 480
+
+nominal:
+  peg_mass: 0.080
+  contact_friction: 0.45
+  hole_clearance_mm: 2.0
+  perception_offset_x: 0.0
+  perception_offset_y: 0.0
+  peg_tilt_deg: 0.0
+  latency_ms: 0.0
+  actuator_strength: 1.0

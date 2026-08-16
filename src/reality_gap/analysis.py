@@ -20,9 +20,10 @@ from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 
 NON_FEATURES = {
-    "episode_id", "seed", "success", "failure_mode", "final_object_x", "final_object_y",
+    "scenario", "episode_id", "seed", "success", "failure_mode", "final_object_x", "final_object_y",
     "final_object_z", "placement_error_m", "max_object_z", "first_contact_s",
     "dropped_after_lift", "duration_s", "video_path",
+    "insertion_depth_m", "alignment_error_m", "min_tip_z", "max_contact_force_n", "contact_count",
 }
 
 
