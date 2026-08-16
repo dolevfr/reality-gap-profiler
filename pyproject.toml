@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reality-gap-profiler"
+version = "0.1.0"
+description = "A rendered MuJoCo benchmark that identifies simulation parameters most responsible for manipulation failures."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "imageio>=2.30",
+  "imageio-ffmpeg>=0.5",
+  "jinja2>=3.1",
+  "matplotlib>=3.7",
+  "mujoco>=3.2,<4",
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "pillow>=9.0",
+  "pyyaml>=5.4",
+  "scikit-learn>=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=6.2", "pytest-cov>=4"]
+
+[project.scripts]
+reality-gap = "reality_gap.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

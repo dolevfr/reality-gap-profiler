@@ -1,0 +1,35 @@
+simulation:
+  seed: 7
+  control_dt: 0.02
+  episode_seconds: 5.6
+  render_fps: 30
+  width: 640
+  height: 480
+
+nominal:
+  object_mass: 0.085
+  object_friction: 0.8
+  gripper_friction: 1.4
+  object_size_scale: 1.0
+  camera_yaw_deg: 0.0
+  camera_offset_x: 0.0
+  camera_offset_y: 0.0
+  latency_ms: 0.0
+  actuator_strength: 1.0
+
+ranges:
+  object_mass: [0.04, 0.18]
+  object_friction: [0.15, 1.25]
+  gripper_friction: [0.25, 1.8]
+  object_size_scale: [0.90, 1.22]
+  camera_yaw_deg: [-10.0, 10.0]
+  camera_offset_x: [-0.025, 0.025]
+  camera_offset_y: [-0.025, 0.025]
+  latency_ms: [0.0, 140.0]
+  actuator_strength: [0.75, 1.25]
+
+sweep:
+  episodes: 120
+  bootstrap_samples: 80
+  render_failures: 3
+  render_successes: 1
