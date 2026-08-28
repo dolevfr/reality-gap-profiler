@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import deque
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 import math
 from typing import Any, Mapping
 
@@ -43,6 +43,9 @@ class InsertionCommand:
 
     def controls(self) -> np.ndarray:
         return np.array([self.x, self.y, self.z], dtype=float)
+
+    def action(self) -> np.ndarray:
+        return np.array([self.x, self.y, self.z, 0.0125], dtype=np.float32)
 
 
 class StagedInsertionPolicy:
@@ -121,12 +124,16 @@ def build_peg_mjcf(parameters: PegParameters) -> str:
       <joint name="slide_y" type="slide" axis="0 1 0" range="-0.20 0.20"/>
       <joint name="slide_z" type="slide" axis="0 0 1" range="-0.28 0"/>
       <geom type="box" size="0.043 0.043 0.035" material="robot" mass="1.1" contype="0" conaffinity="0"/>
+      <camera name="wrist" pos="0 -0.065 -0.020" xyaxes="1 0 0 0 0.75 0.66" fovy="68"/>
       <body name="peg" pos="0 0 -0.10" quat="{quat}">
         <geom name="peg_geom" type="cylinder" size="{peg_radius:.6f} 0.070" mass="{parameters.peg_mass:.6f}" material="steel" priority="1" friction="{parameters.contact_friction:.6f} 0.01 0.002"/>
         <site name="peg_tip" pos="0 0 -0.070" size="0.005" rgba="1 0.22 0.12 1"/>
       </body>
     </body>
     <camera name="overview" pos="0.55 -0.64 0.50" xyaxes="0.76 0.65 0 -0.35 0.41 0.84" fovy="46"/>
+    <body name="scene_camera_mount" pos="{parameters.perception_offset_x:.6f} {parameters.perception_offset_y:.6f} 0">
+      <camera name="scene" pos="0 -0.61 0.43" xyaxes="1 0 0 0 0.58 0.82" fovy="50"/>
+    </body>
   </worldbody>
   <actuator>
     <position joint="slide_x" kp="{900 * strength:.3f}" ctrlrange="-0.24 0.24" forcelimited="true" forcerange="-240 240"/>
@@ -145,6 +152,22 @@ class PegInHoleScenario(Scenario):
     def build_mjcf(self, parameters: PegParameters) -> str:
         return build_peg_mjcf(parameters)
 
+    def controls_from_action(self, action: np.ndarray) -> np.ndarray:
+        action = np.asarray(action, dtype=float)
+        if action.shape != (4,):
+            raise ValueError(f"Expected a 4D canonical action, got {action.shape}")
+        return action[:3]
+
+    def observation_state(self, model, data, runtime) -> np.ndarray:
+        state = super().observation_state(model, data, runtime)
+        state[3] = 0.0125
+        return state
+
+    def prepare_policy_episode(self, model, data, runtime) -> None:
+        super().prepare_policy_episode(model, data, runtime)
+        data.qpos[int(model.joint("slide_z").qposadr[0])] = -0.10
+        mujoco.mj_forward(model, data)
+
     def initialize(self, model, data, parameters, rng, control_dt) -> ScenarioRuntime:
         hole_xy = np.array([0.04, 0.02]) + rng.uniform(-0.0025, 0.0025, size=2)
         fixture_body = model.body("fixture").id
@@ -162,7 +185,17 @@ class PegInHoleScenario(Scenario):
             "max_contact_force_n": 0.0,
             "min_tip_z": tip_z,
             "contact_count": 0,
+            "instruction": "Insert the steel peg into the green socket.",
         })
+
+    def demonstration_policy(self, model, data, runtime, parameters, control_dt):
+        oracle_parameters = replace(
+            parameters,
+            perception_offset_x=0.0,
+            perception_offset_y=0.0,
+            latency_ms=0.0,
+        )
+        return StagedInsertionPolicy(runtime.state["hole_xy"], oracle_parameters, control_dt)
 
     def _wall_contacts(self, model, data):
         peg_id = model.geom("peg_geom").id

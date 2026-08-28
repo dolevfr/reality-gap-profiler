@@ -6,13 +6,15 @@ import os
 os.environ.setdefault("MUJOCO_GL", "egl")
 
 from .config import ExperimentConfig, GapParameters, load_config
-from .scenarios import PegInHoleScenario, PegParameters, PickPlaceScenario, get_scenario
+from .scenarios import LanguagePickPlaceScenario, LanguagePickTask, PegInHoleScenario, PegParameters, PickPlaceScenario, get_scenario
 from .simulation import RolloutResult, run_episode, run_peg_episode, run_scenario_episode
 
 __all__ = [
     "ExperimentConfig",
     "GapParameters",
     "RolloutResult",
+    "LanguagePickPlaceScenario",
+    "LanguagePickTask",
     "PegInHoleScenario",
     "PegParameters",
     "PickPlaceScenario",
@@ -23,4 +25,4 @@ __all__ = [
     "run_scenario_episode",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

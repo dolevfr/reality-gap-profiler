@@ -1,0 +1,35 @@
+# Reference configuration for the Qualia dashboard/API. Replace the repo IDs
+# after uploading the generated LeRobotDataset v3 to Hugging Face.
+model:
+  type: smolvla
+  base: lerobot/smolvla_base
+
+dataset:
+  repo_id: YOUR_HF_USER/reality-gap-vla
+  format: LeRobotDataset-v3.0
+  fps: 10
+  image_keys:
+    scene: observation.images.scene
+    wrist: observation.images.wrist
+  state_key: observation.state
+  action_key: action
+  task_key: task
+
+training:
+  steps: 20000
+  batch_size: 32
+  checkpoint_every: 2500
+  seed: 31
+
+evaluation:
+  held_out_seed: 700
+  episodes_per_condition: 4
+  conditions:
+    - nominal
+    - camera_shift_12mm
+    - camera_yaw_10deg
+    - low_gripper_friction
+    - latency_120ms
+    - image_noise
+    - partial_occlusion
+    - dim_and_blurred

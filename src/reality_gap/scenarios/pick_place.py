@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import mujoco
 import numpy as np
 
@@ -16,6 +17,26 @@ class PickPlaceScenario(Scenario):
     def build_mjcf(self, parameters: GapParameters) -> str:
         return build_mjcf(parameters)
 
+    def controls_from_action(self, action: np.ndarray) -> np.ndarray:
+        action = np.asarray(action, dtype=float)
+        if action.shape != (4,):
+            raise ValueError(f"Expected a 4D canonical action, got {action.shape}")
+        x, y, z, grip = action
+        return np.asarray([x, y, z, grip, grip], dtype=float)
+
+    def observation_state(self, model, data, runtime) -> np.ndarray:
+        state = super().observation_state(model, data, runtime)
+        left = float(data.qpos[int(model.joint("finger_left_joint").qposadr[0])])
+        right = float(data.qpos[int(model.joint("finger_right_joint").qposadr[0])])
+        state[3] = 0.5 * (left + right)
+        return state
+
+    def prepare_policy_episode(self, model, data, runtime) -> None:
+        super().prepare_policy_episode(model, data, runtime)
+        data.qpos[int(model.joint("finger_left_joint").qposadr[0])] = 0.0
+        data.qpos[int(model.joint("finger_right_joint").qposadr[0])] = 0.0
+        mujoco.mj_forward(model, data)
+
     def initialize(self, model, data, parameters, rng, control_dt) -> ScenarioRuntime:
         qadr = int(model.joint("object_free").qposadr[0])
         initial_xy = np.array([-0.14, -0.04]) + rng.uniform(-0.012, 0.012, size=2)
@@ -27,12 +48,29 @@ class PickPlaceScenario(Scenario):
         data.qpos[int(model.joint("slide_z").qposadr[0])] = -0.135
         mujoco.mj_forward(model, data)
         return ScenarioRuntime(policy, {
+            "actual_object_xy": initial_xy,
             "object_qadr": qadr,
             "first_contact_s": None,
             "max_object_z": float(data.qpos[qadr + 2]),
             "was_lifted": False,
             "dropped_after_lift": False,
+            "instruction": "Pick up the orange cube and place it in the green bin.",
         })
+
+    def demonstration_policy(self, model, data, runtime, parameters, control_dt):
+        oracle_parameters = replace(
+            parameters,
+            camera_yaw_deg=0.0,
+            camera_offset_x=0.0,
+            camera_offset_y=0.0,
+            latency_ms=0.0,
+        )
+        return ScriptedPickPlacePolicy(
+            oracle_parameters,
+            runtime.state["actual_object_xy"],
+            control_dt,
+            grip_command=0.017,
+        )
 
     def _gripper_contact(self, model: mujoco.MjModel, data: mujoco.MjData) -> bool:
         object_id = model.geom("object_geom").id
@@ -97,4 +135,3 @@ class PickPlaceScenario(Scenario):
             "first_contact_s": first_contact,
             "dropped_after_lift": bool(dropped),
         })
-

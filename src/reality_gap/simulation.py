@@ -28,7 +28,7 @@ class RolloutResult:
     failure_mode: str
     duration_s: float
     parameters: dict[str, float] = field(default_factory=dict)
-    metrics: dict[str, float | bool | None] = field(default_factory=dict)
+    metrics: dict[str, Any] = field(default_factory=dict)
     video_path: str | None = None
 
     def as_record(self) -> dict[str, Any]:

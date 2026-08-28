@@ -1,0 +1,12 @@
+{
+  "without_profiler": {
+    "success": false,
+    "failure_mode": "grasp_failed",
+    "placement_error_mm": 418.66801042401727
+  },
+  "with_profiler": {
+    "success": true,
+    "failure_mode": "success",
+    "placement_error_mm": 2.8893638926427037
+  }
+}
